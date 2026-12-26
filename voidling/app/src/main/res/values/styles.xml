@@ -1,0 +1,9 @@
+<resources>
+    <color name="void_dark">#0B0618</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/void_dark</item>
+        <item name="android:colorAccent">#5EF2FF</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
