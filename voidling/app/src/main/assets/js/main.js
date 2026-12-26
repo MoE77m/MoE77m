@@ -6,7 +6,7 @@ function haptic(kind) { if (!S.set.haptic) return; if (window.Native) Native.hap
 
 const Main = (() => {
   const cvs = $('stage'), c = cvs.getContext('2d'), P = Pet.P, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let W, H, G, R, t = 0, last = 0, lift = 0, bath = false, held = false, mode = '', calmT = 0, evo = null, eat = null, motes = [], cap = null, saveT = 0, quietT = 12, dim = 0, pending = [];
+  let W, H, G, R, t = 0, last = 0, lift = 0, bath = false, held = false, mode = '', calmT = 0, evo = null, eat = null, motes = [], cap = null, saveT = 0, quietT = 12, dim = 0, pending = [], cards = [], fly = null, askT = 25, glowSky = 0, said = [];
   function size() { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); cvs.width = W * dpr; cvs.height = H * dpr; const dock = Math.max(120, H - $('dock').getBoundingClientRect().top || 0); G = H - Math.min(dock, 150) - Math.max(34, H * .085); R = Math.min(W * .235, H * .135, 118); if (!P.held && !P.air) P.y = G; if (!P.x) P.x = W / 2; }
   addEventListener('resize', size); size(); P.x = W / 2; P.y = G;
 
@@ -18,6 +18,7 @@ const Main = (() => {
   const nearMouth = (x, y) => { const [a, b] = mouth(); return Math.hypot(x - a, y - b) < Pet.radius(R) * 1.35; };
   const sparkle = (col = '#ffd98a') => { const [x, y] = Pet.center(R); FX.burst(x, y, 18, 'spark', col, 280); };
   const pick = a => a[Math.random() * a.length | 0];
+  const fresh = a => { const l = a.filter(x => x && !said.includes(x)), x = pick(l.length ? l : a.filter(Boolean)); said.push(x); if (said.length > 25) said.shift(); return x; };
 
   // --- Füttern ---
   function offer(x, y) { if (x === null) { P.lookT = null; P.open = 0; return; } const [a, b] = mouth(), d = Math.hypot(x - a, y - b), r = Pet.radius(R); P.lookT = [(x - a) / r, (y - b) / r]; P.open = Math.max(0, 1 - d / (r * 3.2)); if (P.open > .1) Pet.express('open', 'open', .25); }
@@ -71,16 +72,22 @@ const Main = (() => {
   $('quit').onclick = () => { Game.quit(); home(); };
 
   // --- Ereignisse aus der Spiellogik ---
+  const NEW = { trip: 'Neu: Die <b>Sonde</b> bringt dir Fundstücke mit!', path: 'Neues Spiel: <b>Lichtweg</b>', deco: 'Neu: <b>Deko</b> im Stil-Menü', guest: 'Ab jetzt kommt manchmal <b>Besuch</b>', takt: 'Neues Spiel: <b>Taktgefühl</b>', journey: 'Neu im Buch: <b>Reise zu den Sternen</b>' };
   function events() {
     while (Core.q.length) {
       const e = Core.q.shift();
       if (e.type === 'mission') { UI.toast(`Aufgabe geschafft: ${e.text} <b>+20 Staub</b>`, 3600); Sound.play('coin'); }
-      if (e.type === 'level') { UI.toast(`Stufe ${e.level}! <b>+${e.dust} Staub</b>`, 3200); Sound.play('level'); haptic('mid'); sparkle(); }
+      if (e.type === 'level') { UI.toast(`Stufe ${e.level}! <b>+${e.dust} Staub</b>`, 3200); Sound.play('level'); haptic('mid'); sparkle(); for (const k of e.opened || []) UI.toast(NEW[k], 5200); }
+      if (e.type === 'award') { UI.toast(`Erfolg: ${e.name}, Stufe ${e.tier} <b>+${e.dust} Staub</b>`, 3400); Sound.play('coin'); }
+      if (e.type === 'week') cards.push(() => UI.news(e.name, `${e.text} Eine Woche lang.`));
+      if (e.type === 'days') cards.push(() => UI.news(`${e.n} Tage zusammen`, 'Ich hab mitgezählt. Jeder einzelne war gut, weil du da warst.', e.dust));
+      if (e.type === 'feast') cards.push(() => UI.news(e.title, e.text + (e.acc ? ' Eine Wintermütze!' : ''), e.dust, e.acc ? { acc: e.acc } : {}));
       if (e.type === 'woke') { UI.say('Ausgeschlafen! Was machen wir heute?', 3500); Sound.play('wake'); }
       if (e.type === 'evolve') pending = ['evolve'];
       if (e.type === 'focusDone') { if (mode === 'focus') endCalm(); UI.toast(`${e.mins} Minuten Fokus geschafft <b>+${e.dust} Staub</b>`, 5000); UI.say('Wir haben es durchgezogen! Stark.', 4000); Pet.express('happy', 'grin', 4); Sound.play('level'); }
       UI.refresh();
     }
+    if (cards.length && S.name && S.stage && !S.tour && !pending.length && !UI.modal && !Game.on && !eat && !mode && !held && !evo && !bath && !ptr) { held = true; cards.shift()(); }
     if (pending.length && !UI.modal && !Game.on && !eat && !mode && !held && !evo && !bath) { pending = []; evo = { t: 0, done: false }; UI.hush(); Sound.play('evolve'); UI.show(false); }
   }
   function evolveTick(dt) {
@@ -93,7 +100,19 @@ const Main = (() => {
   // --- Ei ---
   function warmUp(d) { if (S.warm >= 1 || S.stage) return; const o = S.warm; S.warm = Math.min(1, S.warm + d); if (Math.floor(S.warm * 9) > Math.floor(o * 9)) { Sound.play('crack'); haptic('mid'); P.sv += (Math.random() - .5) * 6; P.rot = (Math.random() - .5) * .3; } if (S.warm > .5) UI.hint('Gleich ist es so weit …'); if (S.warm >= 1) hatch(); }
   function hatch() { const [x, y] = Pet.center(R); $('flash').style.transition = 'opacity .9s'; $('flash').style.opacity = still ? 0 : 1; Sound.play('evolve'); haptic('heavy'); UI.hint(''); setTimeout(() => { Core.hatch(S); Core.q.length = 0; $('flash').style.opacity = 0; FX.burst(x, y, 40, 'spark', '#5ef2ff', 380); P.sv = 6; P.rot = 0; Pet.express('wide', 'o', 1.4); setTimeout(() => { $('flash').style.transition = ''; Pet.express('happy', 'grin', 3); Sound.play('coo'); UI.naming(); }, 1500); }, 700); }
-  function named() { UI.show(true); UI.refresh(); size(); S.tour = 1; Pet.express('happy', 'grin', 3); hearts(5); UI.say(`${S.name}! Das bin ich!`, 3000); setTimeout(() => UI.hint('Streichle mich mit dem Finger'), 1800); }
+  function named() { UI.show(true); UI.refresh(); size(); Core.diary(S, `${S.name} ist geschlüpft. Hallo, Welt!`); S.tour = S.family.length ? 0 : 1; Pet.express('happy', 'grin', 3); hearts(5); UI.say(`${S.name}! Das bin ich!`, 3000); if (!S.tour) return; setTimeout(() => UI.hint('Streichle mich mit dem Finger'), 1800); }
+  // --- Familie, Besuch, Sonde ---
+  function depart(egg) { if (!Core.travel(S, egg)) return UI.say('Erst nach der Fokuszeit.'); evo = null; cards = []; motes = []; cap = null; UI.show(false); $('flash').style.transition = 'opacity .8s'; $('flash').style.opacity = still ? 0 : 1; Sound.play('evolve'); haptic('heavy'); setTimeout(() => { $('flash').style.opacity = 0; $('flash').style.transition = ''; }, 900); $('top').hidden = $('dock').hidden = true; P.foam = []; P.x = W / 2; P.air = false; UI.hint('Ein neues Ei! Reib es warm.'); save(); }
+  function arrive() { P.y = -80; P.x = W / 2; P.vy = 0; P.vx = 0; P.air = true; sparkle(); UI.refresh(); if (S.stage && S.asleep) Core.sleep(S, false); UI.say('Da bin ich wieder!', 3000); save(); }
+  function launch() { fly = { t: 0, x: P.x > W / 2 ? W * .16 : W * .84 }; UI.say('Gute Reise, kleine Sonde!', 2600); Pet.express('happy', 'grin', 2.5); }
+  function starlight(k) { glowSky = 6; Pet.express('wide', 'o', 2.5); P.lookT = [0, -1]; quietLook = 5; UI.say(k.text, 5000); }
+  const guestAt = () => [Math.min(W - 48, W / 2 + Math.min(W * .34, 210)), G + 14];
+  function scenery() {
+    const e = Math.min(S.sky, Data.SKY.length); for (let i = 0; i < e; i++) { const s = Math.min(W * .15, 74), x = W * (.05 + (i % 4) * .235) + (i % 3) * 6, y = 86 + (i / 4 | 0) * (G * .175) + (i * 37 % 26); c.globalAlpha = i === e - 1 && glowSky > 0 ? 1 : .62; drawSky(c, Data.SKY[i], x, y, i === e - 1 && glowSky > 0 ? s * (1 + Math.sin(Math.min(1, glowSky / 6) * Math.PI) * .6) : s, true, t); c.globalAlpha = 1; }
+    let n = 0; const X = [.13, .87, .31]; for (const id of S.decoOn) { const d = Core.find(Data.DECOS, id), m = Math.min(W, 640); if (d.hang) drawDeco(c, id, W / 2, G * .3, m * .46, t); else { const x = W / 2 + (X[n] - .5) * m, s = R * .52; c.fillStyle = 'rgba(6,2,22,.35)'; c.beginPath(); c.ellipse(x, G - 14, s * .95, s * .15, 0, 0, TAU); c.fill(); drawDeco(c, id, x, G - 14, s, t); n++; } }
+  }
+  function drawGuest() { const g = Core.guestInfo(S); if (!g) { S.guest = null; return; } const [x, y] = guestAt(), hop = Math.max(0, Math.sin(t * 2.6)) * 9; c.fillStyle = 'rgba(6,2,22,.35)'; c.beginPath(); c.ellipse(x, y + 2, R * .5, R * .09, 0, 0, TAU); c.fill(); Pet.draw(c, x, y - hop, R * .62, { form: '', acc: '', pat: 'ohne', eye: '', ...g.look, look: [-.9, -.2], t, blink: t % 3.1 < .12 ? .1 : 1, arm: .5 + Math.sin(t * 7) * .5, glow: .8 }); const by = y - R * 1.75 + Math.sin(t * 3) * 3; c.beginPath(); c.arc(x, by, 14, 0, TAU); c.fillStyle = '#ffd98a'; c.fill(); c.fillStyle = '#22124a'; c.font = '700 18px Outfit, sans-serif'; c.textAlign = 'center'; c.fillText('!', x, by + 6.5); }
+  function drawProbe(dt) { if (!fly) return; fly.t += dt; const k = fly.t, y = G - 30 - k * k * 330, x = fly.x + Math.sin(k * 3) * 14; if (y < -60) { fly = null; return; } FX.burst(x, y + 26, 1, 'spark', '#ffb36b', 60); c.save(); c.translate(x, y); c.beginPath(); c.moveTo(0, -30); c.bezierCurveTo(16, -14, 14, 8, 10, 20); c.lineTo(-10, 20); c.bezierCurveTo(-14, 8, -16, -14, 0, -30); c.fillStyle = '#e6d4ff'; c.fill(); c.beginPath(); c.arc(0, -4, 6, 0, TAU); c.fillStyle = '#5ef2ff'; c.fill(); c.fillStyle = '#ff6cba'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 10, 6); c.lineTo(s * 22, 26); c.lineTo(s * 8, 20); c.fill(); } c.restore(); }
   function tour(done) { // drei kurze Schritte beim ersten Start
     if (S.tour === 1 && done === 'pet') { S.tour = 2; UI.hint('Halte mich fest und heb mich hoch'); }
     else if (S.tour === 2 && done === 'lift') { S.tour = 3; UI.hint('Die Ringe zeigen, was mir fehlt. Gib mir was zu essen!'); $('d-food').classList.add('low'); }
@@ -107,11 +126,12 @@ const Main = (() => {
     Sound.init(); if (Game.on) return Game.down(e.clientX, e.clientY); if (UI.modal || evo) return; const [x, y] = xy(e); ptr = { id: e.pointerId, x, y, x0: x, y0: y, t: performance.now(), on: inPet(x, y), moved: 0 }; try { cvs.setPointerCapture(e.pointerId); } catch { /* egal */ }
     if (S.stage === 0) { if (ptr.on) { warmUp(.03); P.sv += 1.5; Sound.play('tap'); } return; } if (mode) return;
     if (cap && Math.hypot(x - cap.x, y - cap.y) < 52) { ptr = null; const r = Core.openSignal(S); if (r) { FX.burst(cap.x, cap.y, 20, 'spark', '#5ef2ff'); cap = null; held = true; haptic('mid'); UI.signal(r); save(); } return; }
+    if (S.guest && !bath) { const [gx, gy] = guestAt(); if (Math.hypot(x - gx, y - gy + R * .6) < R * .8) { ptr = null; const r = Core.greet(S); if (r) { held = true; haptic('light'); UI.guest(r); save(); } return; } }
     if (!ptr.on || bath) { const i = motes.findIndex(m => Math.hypot(m.x - x, m.y - y) < 32); if (i >= 0) { const m = motes.splice(i, 1)[0], n = Core.mote(S); if (n) { FX.burst(m.x, m.y, 9, 'spark', '#ffd98a'); FX.text(m.x, m.y - 14, '+' + n); Sound.play('coin'); haptic('light'); } ptr = null; return; } }
     P.lookT = [(x - P.x) / 90, (y - P.y + R) / 90]; if (!ptr.on && !bath && !S.asleep && y > G - R * 1.2) { P.target = x; P.idle = .1; }
   });
   cvs.addEventListener('pointermove', e => {
-    if (Game.on) return e.buttons || e.pointerType === 'touch' ? Game.move(e.clientX) : 0; const [x, y] = xy(e);
+    if (Game.on) return e.buttons || e.pointerType === 'touch' ? Game.move(e.clientX, e.clientY) : 0; const [x, y] = xy(e);
     if (!ptr) { if (e.pointerType === 'mouse' && !mode && !S.asleep && S.stage && !UI.modal) { P.lookT = [(x - P.x) / 200, (y - P.y + R) / 200]; quietLook = 2; } return; }
     const d = Math.hypot(x - ptr.x, y - ptr.y), dx = x - ptr.x; ptr.x = x; ptr.y = y; ptr.moved += d; P.lookT = [(x - P.x) / 90, (y - P.y + R) / 90];
     if (P.held) { P.held = [x, y]; return; } if (S.stage === 0) { if (inPet(x, y)) warmUp(d * .00055); return; } if (mode) return; if (bath) return scrub(x, y, d);
@@ -125,14 +145,20 @@ const Main = (() => {
     const [a, b] = Pet.center(R); Pet.push(Math.atan2(q.y - b, q.x - a), 4.5); P.sv -= 2.4; Pet.express(pick(['wide', 'happy', 'squint']), pick(['o', 'grin']), .8); Sound.play('poke'); haptic('light');
   };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  addEventListener('keydown', e => { if (Game.on) { if (e.key === 'ArrowLeft') Game.nudge(-1); if (e.key === 'ArrowRight') Game.nudge(1); } if (e.key === 'Escape') back(); if (e.key === ' ' && document.activeElement === cvs && !UI.modal && !Game.on && !mode && !evo) { e.preventDefault(); Sound.init(); if (!S.stage) return warmUp(.08); if (S.asleep) return; Core.stroke(S); hearts(3); Sound.play('coo'); Pet.express('happy', 'smile', 1); tour('pet'); if (S.tour === 2) tour('lift'); } });
+  addEventListener('keydown', e => { if (Game.on) { if (e.key === 'ArrowLeft') Game.nudge(-1); if (e.key === 'ArrowRight') Game.nudge(1); if ('123'.includes(e.key)) Game.lane(+e.key - 1); } if (e.key === 'Escape') back(); if (e.key === ' ' && document.activeElement === cvs && !UI.modal && !Game.on && !mode && !evo) { e.preventDefault(); Sound.init(); if (!S.stage) return warmUp(.08); if (S.asleep) return; Core.stroke(S); hearts(3); Sound.play('coo'); Pet.express('happy', 'smile', 1); tour('pet'); if (S.tour === 2) tour('lift'); } });
 
   // --- Gedanken ---
   function chatter(dt) {
     quietT -= dt; if (quietT > 0 || UI.modal || mode || bath || S.asleep || S.tour || P.held || evo) return; quietT = 16 + Math.random() * 18; const n = S.need, low = Core.lowest(S), h = new Date().getHours();
     if (n[low] < 30) return UI.say({ food: pick(['Mein Bauch knurrt in Morsezeichen.', 'Hast du was zu essen?']), mood: pick(['Mir ist langweilig. Spielen wir?', 'Eine Runde Sternenfang?']), clean: pick(['Ich klebe. Baden wäre gut.', 'Riecht hier was? Ich glaube, ich bin das.']), energy: pick(['Uaaah … bin so müde.', 'Meine Augen fallen zu.']) }[low], 3400);
     if (cap && Math.random() < .5) return UI.say('Da oben schwebt ein Signal für dich!'); if (motes.length > 2 && Math.random() < .4) return UI.say('Tippe die Funken am Boden an, das ist Staub!');
-    UI.say(pick([h >= 22 || h < 5 ? 'So spät noch wach? Pass auf dich auf.' : h < 11 ? 'Guten Morgen! Was steht heute an?' : 'Wie läuft dein Tag?', 'Weißt du, dass du leuchtest?', 'Ich hab von einem Kometen geträumt.', 'Wirf mich mal in die Luft!', 'Manchmal höre ich die Sterne summen.', 'Schön hier mit dir.', S.level > 5 ? 'Weißt du noch, als ich ein Ei war?' : 'Was ist eigentlich ein Montag?']), 3200);
+    const own = S.decoOn.map(i => Core.find(Data.DECOS, i).say), z = { winter: 'Schnee ist nur Himmel, der kuscheln will.', fruehling: 'Riechst du das? Da will was wachsen.', sommer: 'Glühwürmchen! Kleine Verwandte von mir.', herbst: 'Die Blätter üben fliegen. Klappt bei allen einmal.' }[Core.season()];
+    const g = Core.guestInfo(S); if (g && Math.random() < .5) return UI.say(`Schau mal, ${g.name} ist da!`, 3200); if (Core.canTravel(S) && Math.random() < .15) return UI.say('Manchmal rufen mich die Sterne. Schau mal ins Buch unter Familie.', 4200);
+    const rec = Math.random() < .22 && Core.recall(S); if (rec) return UI.say(rec, 4600);
+    UI.say(fresh([...Data.TRAITS[S.trait].lines, ...own, z, S.sky ? `Siehst du „${Data.SKY[S.sky - 1].name}“ da oben? Das waren wir.` : '', S.family.length ? `Ob ${pick(S.family).name} uns gerade sieht?` : '', S.path > 9 ? `${S.path} Lichtwege! Wir sind ein kluges Team.` : '', h >= 22 || h < 5 ? 'So spät noch wach? Pass auf dich auf.' : h < 11 ? 'Guten Morgen! Was steht heute an?' : 'Wie läuft dein Tag?', 'Weißt du, dass du leuchtest?', 'Ich hab von einem Kometen geträumt.', 'Wirf mich mal in die Luft!', 'Manchmal höre ich die Sterne summen.', 'Schön hier mit dir.', S.level > 5 ? 'Weißt du noch, als ich ein Ei war?' : 'Was ist eigentlich ein Montag?']), 3200);
+  }
+  function curious(dt) { // eine Frage am Tag, wartet geduldig
+    if ((askT -= dt) > 0 || UI.modal || mode || bath || S.asleep || S.tour || P.held || evo || eat || cards.length || pending.length) return; askT = 45; const i = Core.nextAsk(S); if (i >= 0) { quietT = 20; UI.say('Darf ich dich was fragen?', 11000, () => { held = true; UI.ask(i); }); }
   }
   function drawMotes() { while (motes.length < S.motes) { const side = Math.random() < .5 ? -1 : 1; motes.push({ x: Math.max(20, Math.min(W - 20, W / 2 + side * (W * .16 + Math.random() * Math.min(W * .28, 230)))), y: G + 4 + Math.random() * 30, a: Math.random() * 6 }); } motes.length = Math.min(motes.length, S.motes); for (const m of motes) { const y = m.y + Math.sin(t * 2 + m.a) * 4; Glow(c, m.x, y, 25, '#ffd98a', .75 + Math.sin(t * 3 + m.a) * .2); c.save(); c.translate(m.x, y); c.rotate(Math.sin(t + m.a) * .3); c.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 2.6 : 8, a = i * Math.PI / 4; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.fillStyle = '#fff3cf'; c.fill(); c.restore(); } }
   function drawCap() { if (!Core.hasSignal(S) || S.tour || !S.name) { if (!Core.hasSignal(S)) cap = null; return; } cap = cap || {}; cap.x = W / 2 + Math.sin(t * .5) * Math.min(W * .27, 190); cap.y = Math.max(150, G * .3) + Math.sin(t * 1.3) * 12; Glow(c, cap.x, cap.y, 78, '#5ef2ff', .55 + Math.sin(t * 3) * .15); for (let i = 0; i < 2; i++) { const k = (t * .6 + i * .5) % 1; c.beginPath(); c.arc(cap.x, cap.y, 26 + k * 38, 0, TAU); c.strokeStyle = `rgba(94,242,255,${.6 * (1 - k)})`; c.lineWidth = 2; c.stroke(); } c.save(); c.translate(cap.x, cap.y); c.rotate(Math.sin(t) * .25); const g = c.createLinearGradient(-20, -20, 20, 20); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#a7f7ff'); g.addColorStop(1, '#7a5cff'); c.beginPath(); c.roundRect(-16, -23, 32, 46, 16); c.fillStyle = g; c.fill(); c.fillStyle = '#ff6cba'; c.fillRect(-16, -4, 32, 8); c.beginPath(); c.arc(0, 0, 7, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.restore(); }
@@ -146,10 +172,10 @@ const Main = (() => {
     const want = UI.open === 'food' || UI.open === 'style' ? Math.max(0, $('sheet').offsetHeight - (H - G) + 26) : 0; lift += (want - lift) * Math.min(1, 10 * dt); if (Math.abs(want - lift) < .3) lift = want;
     if (ptr && ptr.on && !P.held && !bath && !mode && S.stage && !S.asleep && ptr.moved < 10 && performance.now() - ptr.t > 260) { P.held = [ptr.x, ptr.y]; Sound.play('coo'); haptic('mid'); }
     if (!ptr && quietLook > 0 && (quietLook -= dt) <= 0) P.lookT = null;
-    chew(dt); calmTick(dt); evolveTick(dt); chatter(dt); if (Math.min(1, dt) && S.stage) Pet.update(dt, { ...env(), onLand: null }); else eggUpdate(dt);
-    c.save(); c.translate(0, -lift); World.draw(c, W, H, G, dpr, t);
+    chew(dt); calmTick(dt); evolveTick(dt); chatter(dt); curious(dt); glowSky -= dt; if (Math.min(1, dt) && S.stage) Pet.update(dt, { ...env(), onLand: null }); else eggUpdate(dt);
+    c.save(); c.translate(0, -lift); World.draw(c, W, H, G, dpr, t); if (S.stage && S.name) scenery(); if (!still) drawSeason(c, W, G, t); if (Core.feast(Date.now())?.key.match(/^(12-31|1-1)$/) && Math.random() < dt * .8) FX.burst(Math.random() * W, 90 + Math.random() * G * .4, 24, 'spark', pick(['#ffd98a', '#ff6cba', '#5ef2ff', '#6bf5c0']), 240);
     dim += ((S.asleep ? .52 : mode ? .3 : 0) - dim) * Math.min(1, 3 * dt);
-    if (S.stage && S.name) { drawMotes(); }
+    if (S.stage && S.name) { if (S.guest && !mode && !evo) drawGuest(); drawMotes(); drawProbe(dt); }
     const sh = Math.max(.25, 1 - (G - P.y) / 420), r = Pet.radius(R); c.fillStyle = `rgba(6,2,22,${.42 * sh})`; c.beginPath(); c.ellipse(P.x, G + 3, r * .92 * sh, r * .17 * sh, 0, 0, TAU); c.fill();
     if (dim > .01) { c.fillStyle = `rgba(4,2,18,${dim})`; c.fillRect(0, 0, W, H + lift); }
     Pet.render(c, env()); if (S.stage && S.name && !mode && !evo) drawCap();
@@ -175,7 +201,7 @@ const Main = (() => {
     if (S.stage && !S.name) UI.naming(); else if (S.stage) { UI.show(true); size(); P.y = G; if (S.tour) UI.hint(['', 'Streichle mich mit dem Finger', 'Halte mich fest und heb mich hoch', 'Gib mir was zu essen!'][S.tour]); if (S.focus && S.focus.end > Date.now()) calm('focus'); } else UI.hint('Reib das Ei mit dem Finger warm'); 
     resume(); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(size);
   }
-  function notifyDenied() { if (!S.set.remind) return; S.set.remind = false; save(); UI.close(); UI.toast('Benachrichtigungen sind in den Android-Einstellungen gesperrt.', 4500); }
-  return { notifyDenied, start, save, offer, eat: id => { doEat(id); tour('eat'); }, eating: () => !!eat, nearMouth, mouth, toggleBath, toggleSleep, calm, startBreath: () => calm('breathe'), startGame, home, sparkle, named, reset, hold: v => held = v, back, pause, resume, size };
+  function notifyDenied() { if (!S.set.remind) return; S.set.remind = false; save(); UI.close(); UI.tell('Benachrichtigungen sind in den Android-Einstellungen gesperrt.', 4500); }
+  return { depart, arrive, launch, starlight, notifyDenied, start, save, offer, eat: id => { doEat(id); tour('eat'); }, eating: () => !!eat, nearMouth, mouth, toggleBath, toggleSleep, calm, startBreath: () => calm('breathe'), startGame, home, sparkle, named, reset, hold: v => held = v, back, pause, resume, size };
 })();
 Main.start();

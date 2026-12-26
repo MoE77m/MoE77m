@@ -7,8 +7,8 @@ android {
         applicationId = "app.voidling"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     // Fester Debug-Schlüssel, damit neue Test-APKs die alte Version aktualisieren können.
     // Nur zum Testen: für den Play Store einen eigenen, geheimen Schlüssel verwenden.
