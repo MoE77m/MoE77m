@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Voidling</title>
-<meta name="claude:search" content="Voidling is a virtual pet game in German, in the spirit of a Tamagotchi. You hatch a glowing blob creature from an egg, feed, wash and stroke it, put it to sleep, play three mini games, breathe or focus together and watch it evolve. Dark neon look in violet and cyan with four worlds and outfits.">
+<meta name="claude:search" content="Voidling is a virtual pet game in German, in the spirit of a Tamagotchi. You hatch a glowing blob creature from an egg, feed, wash and stroke it, put it to sleep, play five mini games, send out a probe for finds, decorate, meet visitors, light constellations and raise a family over generations. Dark neon look in violet and cyan.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b0618">
 <link rel="stylesheet" href="style.css">
@@ -18,13 +18,13 @@
   <button id="gear" class="round" aria-label="Einstellungen"><svg class="line" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
 </header>
 
-<div id="say" role="status" aria-live="polite"></div>
+<button id="say" role="status" aria-live="polite" tabindex="-1"></button>
 <div id="hint"></div>
 <div id="toasts" aria-live="polite"></div>
 
 <nav id="dock" hidden></nav>
 
-<div id="hud" hidden><button id="quit" class="round" aria-label="Spiel beenden"><svg class="line" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="score">0</b><span id="extra"></span></div>
+<div id="hud" hidden><button id="quit" class="round" aria-label="Spiel beenden"><svg class="line" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="score">0</b><button id="extra"></button></div>
 
 <div id="calm" hidden><p id="calmText"></p><p id="calmSub"></p><button id="calmEnd" class="ghost">Beenden</button></div>
 
@@ -33,9 +33,11 @@
 <section id="card" role="dialog" aria-modal="true" hidden></section>
 <div id="flash"></div>
 
+<script src="js/data.js"></script>
 <script src="js/core.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/pet.js"></script>
+<script src="js/things.js"></script>
 <script src="js/world.js"></script>
 <script src="js/games.js"></script>
 <script src="js/ui.js"></script>
