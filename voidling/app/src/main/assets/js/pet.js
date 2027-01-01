@@ -132,15 +132,31 @@ const Pet = (() => {
     Glow(c, 0, .62, .75, sk.hi, .42 + Math.sin(t * 2) * .1); // inneres Licht
     if (o.stage >= 2) { c.fillStyle = rgba(sk.hi, .35); for (const [a, b, q] of [[-.62, -.42, .055], [-.5, -.56, .035], [.66, -.36, .05], [.55, -.52, .03]]) { el(c, a, b, q, q); c.fill(); } }
     if (o.pat !== 'ohne') pattern(c, o.pat, sk, ry, t);
-    if (o.dirt > .02) { c.fillStyle = `rgba(58,40,38,${Math.min(.62, o.dirt * .75)})`; for (const [a, b, q, w] of [[-.58, .42, .17, .11], [.5, .5, .2, .12], [.66, -.28, .12, .09], [-.3, -.62, .13, .08], [.08, .68, .16, .08]]) { el(c, a, b, q, w, a); c.fill(); } }
+    if (o.dirt > .01) mud(c, o.dirt, ry);
     c.lineWidth = .11; bodyPath(c, rx * .985, ry * .985, o.off); const rim = c.createLinearGradient(-1, -1, 1, 1); rim.addColorStop(0, 'rgba(255,255,255,.55)'); rim.addColorStop(.35, 'rgba(255,255,255,0)'); rim.addColorStop(.7, rgba(sk.eye, 0)); rim.addColorStop(1, rgba(sk.eye, .75)); c.strokeStyle = rim; c.stroke();
     el(c, -.4, -ry * .67, .24, .1, -.5); c.fillStyle = 'rgba(255,255,255,.5)'; c.fill();
     c.restore();
     if (o.acc === 'schal') accessory(c, 'schal', o, rx, ry, sk, t);
     face(c, o, sk, t);
     if (o.acc && o.acc !== 'schal') accessory(c, o.acc, o, rx, ry, sk, t);
+    if (o.dirt > .6) stink(c, (o.dirt - .6) / .4, ry, t);
     if (o.foam) for (const f of o.foam) { el(c, f[0], f[1], f[2], f[2]); c.fillStyle = 'rgba(240,250,255,.86)'; c.fill(); el(c, f[0] - f[2] * .3, f[1] - f[2] * .3, f[2] * .3, f[2] * .3); c.fillStyle = '#fff'; c.fill(); }
     c.restore();
+  }
+  // Schlammflecken: kommen nacheinander, wachsen und verschwinden beim Schrubben in umgekehrter Reihenfolge
+  const MUD = [[-.66, .44, .17], [.58, .56, .15], [.7, -.34, .14], [-.34, -.66, .15], [.14, .74, .17], [-.84, -.02, .13], [.36, -.74, .13], [.86, .18, .13], [-.34, .76, .14], [-.66, -.42, .12], [.02, -.52, .1], [.4, .36, .09]];
+  function mud(c, d, ry) {
+    c.fillStyle = `rgba(74,52,36,${.34 * d})`; c.fillRect(-2, -2, 4, 4);
+    MUD.forEach(([x, y, q], i) => {
+      const k = Math.min(1, .62 + (d - i * .075) * 2.2); if (d <= i * .075) return; const r = q * k * 1.15, blob = (z, dx, dy) => { c.beginPath(); for (let a = 0; a <= 24; a++) { const w = a / 24 * TAU, e = r * z * (1 + .2 * Math.sin(w * 3 + i * 2) + .13 * Math.sin(w * 5 + i)); c.lineTo(x + dx + Math.cos(w) * e, y * ry + dy + Math.sin(w) * e * .86); } c.closePath(); };
+      blob(1, 0, 0); c.fillStyle = '#573a27'; c.fill(); c.lineWidth = .018; c.strokeStyle = 'rgba(255,222,184,.35)'; c.stroke(); blob(.6, -r * .12, -r * .14); c.fillStyle = '#80593b'; c.fill();
+      if (i % 3 === 0 && d > .35) { c.beginPath(); c.roundRect(x - r * .18, y * ry + r * .5, r * .36, r * 1.1, r * .18); c.fillStyle = '#573a27'; c.fill(); }
+      for (const [a, z] of [[i * 1.9, .2], [i * 1.9 + 2.3, .14]]) { el(c, x + Math.cos(a) * r * 1.5, y * ry + Math.sin(a) * r * 1.4, r * z, r * z); c.fillStyle = '#6b4930'; c.fill(); }
+    });
+  }
+  function stink(c, d, ry, t) { // Müffelwolken und zwei Fliegen
+    c.lineCap = 'round'; c.lineWidth = .05; for (const [x, p] of [[-.72, 0], [.78, 1.7], [.3, 3.1]]) { const k = (t * .35 + p) % 1; c.strokeStyle = `rgba(178,222,96,${.85 * d * Math.sin(k * Math.PI)})`; c.beginPath(); for (let i = 0; i <= 10; i++) c.lineTo(x + Math.sin(i * .9 + t * 3 + p) * .06, -ry * .95 - k * .35 - i * .035); c.stroke(); }
+    for (const p of [0, 2.6]) { const a = t * 2.1 + p * 2, x = Math.cos(a) * 1.25 + Math.sin(t * 9 + p) * .05, y = -ry * .8 + Math.sin(a * 1.4 + p) * .3; c.globalAlpha = d; for (const s of [-1, 1]) { el(c, x + s * .05, y - .045, .055, .03 + Math.abs(Math.sin(t * 40)) * .02, s * -.6); c.fillStyle = 'rgba(235,240,255,.8)'; c.fill(); } el(c, x, y, .05, .038); c.fillStyle = '#1b1226'; c.fill(); c.lineWidth = .012; c.strokeStyle = 'rgba(255,255,255,.5)'; c.stroke(); c.globalAlpha = 1; }
   }
   function pattern(c, id, sk, ry, t) { // liegt auf dem Körper, das Gesicht bleibt frei
     const f = rgba(sk.hi, .5), P = [[-.72, -.3], [-.52, -.66], [-.12, -.86], [.32, -.8], [.68, -.48], [.82, -.06], [-.86, .14], [-.62, .5], [-.22, .72], [.28, .7], [.66, .46]]; c.fillStyle = c.strokeStyle = f; c.lineCap = 'round'; c.lineJoin = 'round';
@@ -204,7 +220,7 @@ const Pet = (() => {
   function hop(tx, up = 420) { if (P.air || P.held) return; const T = up * 2 / 2300; P.vy = -up; P.vx = Math.max(-560, Math.min(560, (tx - P.x) / T)); P.air = true; P.sv += 2; }
   const look = () => ({ stage: S.stage, form: S.form, skin: S.wear.skin, acc: S.wear.acc, pat: S.gene.pat, eye: S.gene.eye });
   function render(c, env) {
-    draw(c, P.x, P.y, env.R, { ...look(), eyes: P.eyes, mouth: P.mouth, look: P.look, blink: P.blink, open: P.open || .6, sy: P.sq, sx: 1 / Math.sqrt(P.sq) * (1 + P.breath * 1.2), lean: P.lean, rot: P.rot, t: env.t, dirt: Math.max(0, (55 - S.need.clean) / 55), foam: P.foam, off, arm: P.arm, warm: S.warm, glow: S.asleep ? .45 : 1 });
+    draw(c, P.x, P.y, env.R, { ...look(), eyes: P.eyes, mouth: P.mouth, look: P.look, blink: P.blink, open: P.open || .6, sy: P.sq, sx: 1 / Math.sqrt(P.sq) * (1 + P.breath * 1.2), lean: P.lean, rot: P.rot, t: env.t, dirt: Core.dirt(S), foam: P.foam, off, arm: P.arm, warm: S.warm, glow: S.asleep ? .45 : 1 });
   }
   const radius = R => R * SIZE[S.stage], center = R => [P.x, P.y - R * SIZE[S.stage] * SHAPE[S.stage][1] * .9];
   return { draw, P, update, render, push, express, hop, look, radius, center, SHAPE, SIZE };

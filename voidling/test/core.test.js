@@ -68,3 +68,8 @@ test('Feste und Meilensteine einmalig', () => { const x = new Date(2027, 2, 28, 
 test('Erfolge zahlen jede Stufe einmal', () => { const s = pet(); s.count.pet = 200; C.claimAwards(s, noon); C.claimAwards(s, noon); assert.equal(C.q.filter(e => e.type === 'award' && e.name === 'Herzenssache').length, 1); assert.equal(s.awards.Herzenssache, 2); });
 test('Sondenrückkehr wird statt eines späteren Bedürfnisses gemeldet', () => { const s = pet({ maxLevel: 5 }); s.set.remind = true; s.need.food = 100; C.sendProbe(s, 'truemmer', 1, noon); assert.match(C.reminder(s, noon).text, /Sonde/); });
 test('alle Verweise in den Daten stimmen', () => { for (const g of D.GUESTS) { assert.ok(C.find(D.DECOS, g.deco)); assert.ok(C.find(C.SKINS, g.look.skin)); assert.equal(g.story.length, 5); if (g.look.acc) assert.ok(C.find(C.ACCS, g.look.acc)); } for (const p of D.PLACES) { assert.equal(p.finds.length, 8); assert.ok(C.find(D.DECOS, p.prize)); } for (const a of D.ASKS) assert.equal(a[1].length, 3); });
+test('Schmutz: erster Fleck nach 35 Minuten, nach Stunden deutlich, Baden macht sauber', () => {
+  const s = pet(); s.need.clean = 100; C.tick(s, noon + 15 * 60e3); assert.equal(C.dirt(s), 0); C.tick(s, noon + 35 * 60e3); assert.ok(C.dirt(s) > .01 && C.dirt(s) < .1);
+  C.tick(s, noon + 3 * H); const d = C.dirt(s); assert.ok(d > .4 && d < .7, String(d)); C.tick(s, noon + 6 * H); assert.equal(C.dirt(s), 1); while (!C.wash(s, 20)); assert.equal(C.dirt(s), 0);
+  const z = pet(); z.need.clean = 100; z.asleep = true; z.need.energy = 0; C.tick(z, noon + 3 * H); assert.ok(C.dirt(z) < .03);
+});
