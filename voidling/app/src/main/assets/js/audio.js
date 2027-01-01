@@ -47,6 +47,8 @@ const Sound = (() => {
     note: i => tone(PENTA[i % 8], .18, { vol: .11 }),
     pad: i => { const f = [392, 523, 622, 784][i]; tone(f, .38, { vol: .16, type: 'triangle' }); tone(f * 2, .3, { vol: .04 }); },
     drum: k => { if (k % 2 === 0) tone(120, .16, { to: 44, vol: .3 }); if (k % 4 === 2) noise(.1, 1800, .14); noise(.03, 8000, k % 2 ? .05 : .03); if (k % 16 === 0) { const b = [131, 104, 156, 117][(k / 16 | 0) % 4]; tone(b, 1.8, { vol: .13, type: 'triangle' }); tone(b * 1.5, 1.6, { vol: .05 }); } },
+    gross: () => { tone(150, .5, { to: 460, vol: .2, type: 'triangle' }); tone(75, .5, { to: 230, vol: .16 }); },
+    klein: () => { tone(980, .4, { to: 1900, vol: .1 }); tone(1300, .3, { to: 620, vol: .1, type: 'triangle' }); },
     breath: (f, to, dur) => tone(f, dur, { to, vol: .05 }),
   };
   // Ruhiger Lo-Fi-Beat in c-Moll, 74 BPM

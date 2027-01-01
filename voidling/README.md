@@ -4,7 +4,7 @@ Ein modernes virtuelles Haustier für Android: ein kleines Wesen aus Licht, das 
 
 - **Anfassen:** streicheln, anstupsen, hochheben und werfen (Weichkörper-Physik, Vibration)
 - **Pflegen:** Der Ring um jeden Knopf zeigt zugleich das Bedürfnis: Füttern, Spielen, Baden, Ruhe
-- **Spielen:** Sternenfang, Echo, Hochhinaus, Taktgefühl und Lichtweg mit endlos vielen, immer lösbaren Rätseln
+- **Spielen:** Sternenfang (mit Kapseln, die riesig oder winzig machen), Echo, Hochhinaus, Taktgefühl und Lichtweg mit endlos vielen, immer lösbaren Rätseln
 - **Runterkommen:** gemeinsam atmen, Fokuszeit mit weggelegtem Handy
 - **Entdecken:** 4 Entwicklungsstufen, 4 Endgestalten je nach Pflege, Tagesaufgaben, ein Signal pro Tag, Farben, Outfits, Welten
 - **Dranbleiben:** Sonde mit 40 Fundstücken, Deko, 8 Gäste mit eigener Geschichte, tägliche Frage, Tagebuch, 48 Erfolgsstufen, 12 Sternbilder, Wochenphänomene, Jahreszeiten und Feste
