@@ -8,7 +8,7 @@ const Game = (() => {
     takt: { name: 'Taktgefühl', text: 'Tippe die Töne, wenn sie die Linie treffen.', unit: 'Treffer' },
   } };
   let W, H, R, g, t = 0;
-  const me = (c, x, y, r, o = {}) => Pet.draw(c, x, y, r, { ...Pet.look(), t, glow: .7, blink: (t % 3.4) < .12 ? .1 : 1, ...o });
+  const me = (c, x, y, r, o = {}) => Pet.draw(c, x, y, r, { ...Pet.look(), dirt: Core.dirt(S), t, glow: .7, blink: (t % 3.4) < .12 ? .1 : 1, ...o });
   const hud = () => UI.hud(G.on === 'path' ? 'Nr. ' + (S.path + (g.won ? 0 : 1)) : g.score, G.on === 'echo' ? '' : G.on === 'path' ? 'Tipp' : G.on === 'takt' ? Math.max(0, Math.ceil(g.end - g.time)) + ' s' : G.on === 'fang' ? Math.ceil(g.time) + ' s' : '', G.on === 'fang' ? g.lives : -1);
   const star = (c, x, y, r, a, f) => { c.beginPath(); for (let i = 0; i < 10; i++) { const q = i % 2 ? r * .5 : r, b = a + i * Math.PI / 5 - Math.PI / 2; c.lineTo(x + Math.cos(b) * q, y + Math.sin(b) * q); } c.closePath(); c.fillStyle = f; c.strokeStyle = f; c.lineWidth = r * .3; c.lineJoin = 'round'; c.stroke(); c.fill(); };
 

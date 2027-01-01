@@ -4,6 +4,7 @@ Ein modernes virtuelles Haustier für Android: ein kleines Wesen aus Licht, das 
 
 - **Anfassen:** streicheln, anstupsen, hochheben und werfen (Weichkörper-Physik, Vibration)
 - **Pflegen:** Der Ring um jeden Knopf zeigt zugleich das Bedürfnis: Füttern, Spielen, Baden, Ruhe
+- **Schmutzig werden:** nach rund 30 Minuten der erste Fleck, nach einigen Stunden Matsch, Müffelwolken und Fliegen, bis du es sauber rubbelst
 - **Spielen:** Sternenfang (mit Kapseln, die riesig oder winzig machen), Echo, Hochhinaus, Taktgefühl und Lichtweg mit endlos vielen, immer lösbaren Rätseln
 - **Runterkommen:** gemeinsam atmen, Fokuszeit mit weggelegtem Handy
 - **Entdecken:** 4 Entwicklungsstufen, 4 Endgestalten je nach Pflege, Tagesaufgaben, ein Signal pro Tag, Farben, Outfits, Welten

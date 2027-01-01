@@ -141,7 +141,7 @@ const Core = (() => {
     'Ende der Übertragung? Nein. Nur eine Pause.',
   );
   const RATE = { // Punkte pro Stunde
-    wach: { food: -7, energy: -6, mood: -5.5, clean: -3.3 },
+    wach: { food: -7, energy: -6, mood: -5.5, clean: -12 },
     schlaf: { food: -2.5, energy: 15, mood: 0, clean: -1 },
   };
   const FLOOR = 8; // Vernachlässigung macht traurig, aber nichts stirbt
@@ -157,7 +157,7 @@ const Core = (() => {
     const fav = ids[r() * ids.length | 0], rest = ids.filter(i => i !== fav);
     return {
       v: 1, seed, name: '', born: 0, warm: 0, stage: 0, form: '', level: 1, xp: 0, last: now,
-      need: { food: 60, energy: 85, mood: 70, clean: 90 }, asleep: false,
+      need: { food: 60, energy: 85, mood: 70, clean: 100 }, asleep: false,
       aff: { abenteuer: 0, ruhe: 0, genuss: 0, naehe: 0 },
       dust: 30, inv: {}, owned: { skin: ['violett'], acc: [], world: ['void'], deco: [] }, wear: { skin: 'violett', acc: '', world: 'void' },
       fav, dis: rest[r() * rest.length | 0], tasted: [], signals: [], signalDay: '', day: '', days: 0, missions: [],
@@ -186,7 +186,7 @@ const Core = (() => {
   function step(s, t, dt, away) {
     const sleeping = s.asleep || (away && isNight(t)), rate = sleeping ? RATE.schlaf : RATE.wach;
     for (const k in rate) {
-      const old = s.need[k], v = old + rate[k] * dt / H;
+      const old = s.need[k], v = old + rate[k] * (k === 'mood' && s.need.clean < 35 ? 1.5 : 1) * dt / H; // sehr schmutzig drückt auf die Laune
       s.need[k] = rate[k] < 0 ? Math.max(Math.min(old, FLOOR), v) : clamp(v);
     }
     if (s.asleep && s.need.energy >= 100 && !isNight(t)) { s.asleep = false; emit('woke'); }
@@ -358,6 +358,7 @@ const Core = (() => {
     return { ok: true, taste, fresh };
   }
   function stroke(s) { const low = s.need.mood < 96; s.need.mood = clamp(s.need.mood + 5); gain(s, low ? 3 : 1, 0, 'naehe', .35); count(s, 'pet'); }
+  const dirt = s => clamp((96 - s.need.clean) / .66) / 100; // 0 sauber, erster Fleck nach rund 30 Minuten, 1 nach gut 5 Stunden
   function wash(s, amt) {
     if (s.need.clean >= 100) return false;
     const from = s.need.clean; s.need.clean = clamp(from + amt);
@@ -418,6 +419,6 @@ const Core = (() => {
     const text = { probe: 'Unsere Sonde ist zurück. Machen wir sie zusammen auf?', food: 'Mein Bauch macht Funkgeräusche. Hast du kurz Zeit?', mood: 'Ich hab dich vermisst. Eine Runde spielen?', clean: 'Ich glaube, ich klebe ein bisschen.', energy: 'Ich bin ganz schön müde. Bringst du mich ins Bett?' }[hit];
     return { at: d.getTime(), title: s.name, text };
   }
-  return { FOODS, SKINS, ACCS, WORLDS, STAGES, FORMS, MISSIONS, SIGNALS, q, find, create, restore, tick, need, gain, leading, count, hatch, feed, stroke, wash, mote, game, breathe, startFocus, finishFocus, sleep, hasSignal, openSignal, buy, lowest, reminder, UNLOCK, unlocked, week, season, feast, diary, claimAwards, sendProbe, probeBack, collect, rollGuest, guestInfo, greet, nextAsk, answer, recall, placeDeco, canTravel, eggs, travel, swap, makePath, pathDone, lightSky, newWeek, isNight, dayKey, clamp };
+  return { FOODS, SKINS, ACCS, WORLDS, STAGES, FORMS, MISSIONS, SIGNALS, q, find, create, restore, tick, need, gain, leading, count, hatch, feed, stroke, wash, mote, game, breathe, startFocus, finishFocus, sleep, hasSignal, openSignal, buy, lowest, reminder, dirt, UNLOCK, unlocked, week, season, feast, diary, claimAwards, sendProbe, probeBack, collect, rollGuest, guestInfo, greet, nextAsk, answer, recall, placeDeco, canTravel, eggs, travel, swap, makePath, pathDone, lightSky, newWeek, isNight, dayKey, clamp };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

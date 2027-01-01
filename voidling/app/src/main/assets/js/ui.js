@@ -26,7 +26,7 @@ const UI = (() => {
   let open = '', sayT, hintT, lastDust = -1;
 
   function refresh() {
-    for (const [b, r, k, label] of rings) { if (!k) { const p = S.probe, ok = Core.probeBack(S); b.hidden = !Core.unlocked(S, 'trip'); r.style.strokeDashoffset = C * (p ? 1 - Math.min(1, (Date.now() - p.start) / (p.end - p.start)) : 1); b.classList.toggle('low', ok); b.lastChild.textContent = ok ? 'Zurück!' : 'Sonde'; continue; } const v = S.need[k]; r.style.strokeDashoffset = C * (1 - v / 100); b.classList.toggle('low', v < 25); b.setAttribute('aria-label', `${label}, ${Math.round(v)} Prozent`); }
+    for (const [b, r, k, label] of rings) { if (!k) { const p = S.probe, ok = Core.probeBack(S); b.hidden = !Core.unlocked(S, 'trip'); r.style.strokeDashoffset = C * (p ? 1 - Math.min(1, (Date.now() - p.start) / (p.end - p.start)) : 1); b.classList.toggle('low', ok); b.lastChild.textContent = ok ? 'Zurück!' : 'Sonde'; continue; } const v = S.need[k]; r.style.strokeDashoffset = C * (1 - v / 100); b.classList.toggle('low', v < (k === 'clean' ? 45 : 25)); b.setAttribute('aria-label', `${label}, ${Math.round(v)} Prozent`); }
     $('name').textContent = S.name; $('level').textContent = 'Stufe ' + S.level; $('xp').style.width = S.xp / Core.need(S.level) * 100 + '%';
     if (S.dust !== lastDust) { $('dustN').textContent = S.dust; if (lastDust >= 0 && S.dust > lastDust) { const d = $('dust'); d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump'); } lastDust = S.dust; }
   }
